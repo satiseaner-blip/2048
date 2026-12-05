@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#173b2d">
+<title>My Exercise Attendance</title>
+<style>
+:root{--bg:#f4f7f3;--card:#fff;--ink:#20352a;--muted:#718078;--green:#218653;--green-soft:#d9f3e4;--line:#e5ece6;--accent:#173b2d}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,Segoe UI,sans-serif}
+header{background:var(--accent);color:#fff;padding:25px 18px 28px;border-radius:0 0 25px 25px}
+.wrap{max-width:760px;margin:auto;padding:0 16px}
+.eyebrow{font-size:12px;letter-spacing:1.8px;text-transform:uppercase;opacity:.75}
+h1{font-size:25px;margin:7px 0 5px}.sub{font-size:13px;opacity:.8}
+main{padding:18px 0 35px}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:-2px}
+.stat,.calendar,.controls{background:var(--card);border:1px solid var(--line);border-radius:17px}
+.stat{padding:13px 10px;text-align:center}.stat strong{display:block;font-size:22px;color:var(--green)}.stat span{font-size:11px;color:var(--muted)}
+.controls{margin-top:14px;padding:12px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+button,select{font:inherit}button{border:0;border-radius:11px;padding:10px 13px;background:#edf3ee;color:var(--ink);font-weight:650;cursor:pointer}
+button.primary{background:var(--green);color:white}button:active{transform:scale(.98)}
+#monthTitle{font-weight:750;text-align:center;flex:1;font-size:17px}
+.calendar{margin-top:12px;padding:13px 10px 15px}
+.weekdays,.days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
+.weekdays div{text-align:center;color:var(--muted);font-size:11px;font-weight:700;padding:7px 0}
+.day{min-height:66px;border:1px solid var(--line);border-radius:11px;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding:7px 2px 5px;gap:5px;color:var(--ink)}
+.day .num{font-size:13px;font-weight:650}.day .mark{font-size:10px;color:var(--muted)}
+.day.done{background:var(--green-soft);border:1.5px solid #78c99a;color:#12643b}
+.day.done .mark{color:#12643b;font-weight:800}.day.today{outline:2px solid #d6a84b;outline-offset:-2px}
+.day.empty{background:transparent;border:0;pointer-events:none}
+.legend{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted);margin:12px 3px 0}
+.dot{width:12px;height:12px;border-radius:4px;background:var(--green-soft);border:1px solid #78c99a}
+.note{font-size:12px;line-height:1.5;color:var(--muted);margin:14px 4px}
+.bottom{display:flex;gap:9px;margin-top:12px}.bottom button{flex:1}
+select{border:1px solid var(--line);background:#fff;border-radius:10px;padding:9px;color:var(--ink);max-width:120px}
+@media(max-width:380px){.day{min-height:58px}.day .mark{font-size:9px}.controls{padding:9px}.controls button{padding:9px}.stats{gap:6px}.stat{padding:11px 5px}}
+</style>
+</head>
+<body>
+<header><div class="wrap"><div class="eyebrow">Your daily consistency tracker</div><h1>My Exercise Attendance</h1><div class="sub">One tick at a time. Build your own streak.</div></div></header>
+<main class="wrap">
+<section class="stats" aria-live="polite">
+ <div class="stat"><strong id="total">0</strong><span>Days completed</span></div>
+ <div class="stat"><strong id="monthCount">0</strong><span>This month</span></div>
+ <div class="stat"><strong id="percent">0%</strong><span>Attendance</span></div>
+</section>
+<div class="controls">
+ <button id="prev" aria-label="Previous month">‹</button>
+ <div id="monthTitle">December 2026</div>
+ <button id="next" aria-label="Next month">›</button>
+</div>
+<div class="controls" style="margin-top:8px">
+ <span style="font-size:13px;font-weight:650">Jump to month</span>
+ <select id="monthSelect" aria-label="Choose month"></select>
+ <select id="yearSelect" aria-label="Choose year"></select>
+</div>
+<section class="calendar">
+ <div class="weekdays"><div>Sun</div><div>Mon</div><div>Tue</div><div>Wed</div><div>Thu</div><div>Fri</div><div>Sat</div></div>
+ <div class="days" id="days"></div>
+ <div class="legend"><span class="dot"></span> Green = exercise completed <span style="margin-left:auto">Tap a date to tick / untick</span></div>
+</section>
+<div class="bottom">
+ <button id="todayBtn">Go to this month</button>
+ <button id="clearBtn">Clear this month</button>
+</div>
+<p class="note">Your ticks are saved on this device automatically. You can mark any date from December 2026 through December 2030. Attendance % is calculated from the days in the selected month.</p>
+</main>
+<script>
+const START= new Date(2026,11,1), END=new Date(2030,11,1);
+let shown=new Date(2026,11,1);
+const key=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+let marks={};try{marks=JSON.parse(localStorage.getItem('exerciseAttendance')||'{}')}catch(e){}
+const daysEl=document.getElementById('days'), title=document.getElementById('monthTitle');
+const monthSelect=document.getElementById('monthSelect'),yearSelect=document.getElementById('yearSelect');
+const monthNames=['January','February','March','April','May','June','July','August','September','October','November','December'];
+monthNames.forEach((m,i)=>monthSelect.add(new Option(m,i)));
+for(let y=2026;y<=2030;y++)yearSelect.add(new Option(y,y));
+function save(){localStorage.setItem('exerciseAttendance',JSON.stringify(marks))}
+function render(){
+ const y=shown.getFullYear(),m=shown.getMonth(),first=new Date(y,m,1).getDay(),count=new Date(y,m+1,0).getDate();
+ title.textContent=`${monthNames[m]} ${y}`;monthSelect.value=m;yearSelect.value=y;daysEl.innerHTML='';
+ for(let i=0;i<first;i++){let e=document.createElement('div');e.className='day empty';daysEl.append(e)}
+ const today=key(new Date());
+ for(let d=1;d<=count;d++){
+  const date=new Date(y,m,d),k=key(date),done=!!marks[k],b=document.createElement('button');
+  b.className='day'+(done?' done':'')+(k===today?' today':'');
+  b.setAttribute('aria-label',`${monthNames[m]} ${d}: ${done?'completed':'not completed'}`);
+  b.innerHTML=`<span class="num">${d}</span><span class="mark">${done?'✓ DONE':'TAP TO TICK'}</span>`;
+  b.addEventListener('click',()=>{if(marks[k])delete marks[k];else marks[k]=true;save();render()});daysEl.append(b);
+ }
+ const completed=Object.keys(marks).filter(k=>marks[k]).length;
+ const monthDone=Array.from({length:count},(_,i)=>marks[key(new Date(y,m,i+1))]?1:0).reduce((a,b)=>a+b,0);
+ document.getElementById('total').textContent=completed;
+ document.getElementById('monthCount').textContent=monthDone;
+ document.getElementById('percent').textContent=Math.round(monthDone/count*100)+'%';
+ document.getElementById('prev').disabled=shown<=START;
+ document.getElementById('next').disabled=shown>=END;
+}
+function shift(n){let d=new Date(shown.getFullYear(),shown.getMonth()+n,1);if(d>=START&&d<=END){shown=d;render()}}
+document.getElementById('prev').onclick=()=>shift(-1);
+document.getElementById('next').onclick=()=>shift(1);
+monthSelect.onchange=()=>{shown=new Date(+yearSelect.value,+monthSelect.value,1);render()};
+yearSelect.onchange=()=>{shown=new Date(+yearSelect.value,+monthSelect.value,1);render()};
+document.getElementById('todayBtn').onclick=()=>{const now=new Date();shown=new Date(Math.min(2030,Math.max(2026,now.getFullYear())),now.getFullYear()<2026?11:now.getFullYear()>2030?11:now.getMonth(),1);render()};
+document.getElementById('clearBtn').onclick=()=>{if(confirm(`Clear all exercise ticks for ${monthNames[shown.getMonth()]} ${shown.getFullYear()}?`)){const y=shown.getFullYear(),m=shown.getMonth(),n=new Date(y,m+1,0).getDate();for(let d=1;d<=n;d++)delete marks[key(new Date(y,m,d))];save();render()}};
+render();
+</script>
+</body></html>
